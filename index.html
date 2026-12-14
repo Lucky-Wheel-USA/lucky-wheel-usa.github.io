@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1020">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vòng quay">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src wss://lucky-relay.lucky-wheel-usa.workers.dev wss://broker.hivemq.com:8884 wss://broker.emqx.io:8084 ws://127.0.0.1:* ws://localhost:*; base-uri 'none'; form-action 'none'">
+<title>Quay từ xa · Vòng quay Lucky</title>
+<style>
+:root {
+	color-scheme: dark;
+	--ink: #0c1020;
+	--panel: #141a2d;
+	--panel2: #1b2240;
+	--line: #29325a;
+	--text: #e9ebf4;
+	--muted: #9ba3c0;
+	--amber: #ffb547;
+	--rose: #ff5a8f;
+	--ok: #5ad1a0;
+	--bad: #ff7a6b;
+	--f: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--mono: ui-monospace, "SF Mono", Consolas, "Roboto Mono", monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--ink); color: var(--text); font: 400 15px/1.55 var(--f); }
+body { padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom, 0px) + 96px) max(16px, env(safe-area-inset-left)); -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; align-items: center; gap: 10px; }
+header .t { flex: 1 1 auto; min-width: 0; }
+header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+header .sub { font-size: 12.5px; color: var(--muted); }
+.pill { font: 600 12.5px/1 var(--f); padding: 7px 11px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+.pill.ok { color: var(--ok); border-color: rgba(90, 209, 160, .45); }
+.pill.bad { color: var(--bad); border-color: rgba(255, 122, 107, .45); }
+.pill.wait { color: var(--amber); border-color: rgba(255, 181, 71, .45); }
+.stage { position: relative; width: 100%; max-width: 340px; aspect-ratio: 1 / 1; margin: 2px auto 0; border-radius: 50%; background: radial-gradient(circle at 50% 46%, #18203d 0%, var(--ink) 72%); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.btn { -webkit-appearance: none; appearance: none; background-image: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+	font: 600 16px/1.1 var(--f); border-radius: 14px; padding: 0 10px; height: 52px; cursor: pointer; border: 1px solid var(--line); background-color: var(--panel2); color: var(--text);
+	transition: transform .08s ease, background-color .15s ease; }
+.btn:active:not(:disabled) { transform: scale(.98); background-color: #222a4d; }
+.btn:disabled { cursor: default; color: #5d6587; background-color: #161c33; border-color: #222a48; }
+.btn.go { height: 68px; border-radius: 20px; border: 0; background-color: var(--amber); background-image: linear-gradient(180deg, #ffc76a 0%, #ffb547 55%, #f6a536 100%);
+	color: #1f1406; font-size: 24px; font-weight: 800; letter-spacing: .03em; box-shadow: 0 10px 28px -8px rgba(255, 181, 71, .55); }
+.btn.go:active:not(:disabled) { transform: scale(.98); background-image: linear-gradient(180deg, #f6ad48 0%, #f2a035 100%); }
+.btn.go:disabled { background-image: none; background-color: #1b2240; color: #5d6587; border: 1px solid #29325a; box-shadow: none; }
+.btn.go.busy:disabled { background-color: rgba(255, 181, 71, .08); color: var(--amber); border-color: rgba(255, 181, 71, .45); }
+.btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.status { margin: 0; min-height: 1.5em; font-size: 14px; color: var(--muted); text-align: center; }
+.status.err { color: var(--bad); }
+h2 { margin: 0; font-size: 14px; font-weight: 700; }
+.hist { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; align-items: center; }
+.chip { font: 600 13px/1 var(--mono); padding: 7px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); }
+.chip.last { border-color: var(--rose); color: var(--rose); }
+.none { color: var(--muted); font-size: 13px; }
+.result { margin: 0; text-align: center; font-size: 17px; font-weight: 800; }
+.result.miss, .chip.miss { color: var(--muted); }
+.result.hit { color: var(--rose); }
+.result.jack { color: var(--amber); }
+.chip.rchip { font-family: var(--f); }
+.chip.hit { border-color: rgba(255, 90, 143, .6); color: var(--rose); }
+.chip.jack { border-color: var(--amber); color: var(--amber); }
+.potrow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.potrow b { font: 800 22px/1.15 var(--f); color: var(--amber); }
+.potrow b.fund { font-size: 17px; color: var(--rose); }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 13px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.kv { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.kv b { font: 600 12.5px/1 var(--mono); }
+.kv b.ok { color: var(--ok); } .kv b.bad { color: var(--bad); } .kv b.wait { color: var(--amber); }
+.kv b { font-family: var(--f); font-size: 13px; }
+.muted { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 0; }
+.foot { margin-top: 6px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 13px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.foot svg { flex: 0 0 auto; margin-top: 1px; }
+.full { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 0 8px; }
+.full .ico { width: 96px; height: 96px; border-radius: 50%; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; }
+.full h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+.full p { margin: 0; font-size: 15px; line-height: 1.55; color: #c7cce0; max-width: 320px; }
+.full .card { width: 100%; text-align: left; }
+.btn.rm { color: #ffb3c8; background-color: #2a1424; border-color: #5a3046; }
+.btn.rm:active:not(:disabled) { background-color: #3a1a30; }
+.btn.rm:disabled { color: #5d6587; background-color: #161c33; border-color: #222a48; }
+.btn.ok2 { border: 0; background-color: var(--amber); color: #1a1205; font-weight: 800; }
+.btn.ok2:active:not(:disabled) { background-color: #f2a035; }
+.btn.ok2:disabled { color: #5d6587; background-color: #161c33; border: 1px solid #222a48; }
+.card h2.big { font-size: 17px; font-weight: 800; }
+.card h2.big span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.card.ap { gap: 12px; border-color: #5a4a22; background: #17162a; }
+.cardhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.apn { font-size: 14px; color: #d5d9ea; white-space: nowrap; }
+.apn b { font-size: 21px; color: var(--amber); }
+.aptime { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--muted); }
+.aptime b { color: var(--amber); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--amber); }
+.late .aptime b, .aptime.late b { color: #ff8fb2; }
+.bar.late i { background: #ff8fb2; }
+.rows { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.row { display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 6px; border-radius: 12px; }
+.row.phone { background: #221d2e; }
+.row .dot { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto; display: grid; place-items: center; font: 800 14px/1 var(--f); color: #0b1022; }
+.row .rt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.row .rt b { font-size: 15px; }
+.row .rt span { font-size: 13px; color: var(--muted); }
+.row.phone .rt span { color: var(--amber); }
+.row .btn.rm { height: 44px; min-width: 64px; font-size: 15px; border-radius: 10px; flex: 0 0 auto; }
+.note { margin: 0; padding: 12px 14px; border-radius: 14px; background: #2a1424; border: 1px solid #5a3046; color: #ffd0de; font-size: 14.5px; }
+.sec { display: flex; flex-direction: column; gap: 8px; }
+.lbl { font-size: 15px; font-weight: 700; }
+.inrow { display: flex; gap: 10px; }
+.inrow .btn { flex: 0 0 auto; min-width: 110px; }
+.inp { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--ink); color: var(--text); font: 700 19px/1 var(--f); padding: 0 14px; }
+.inp:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
+.hr { height: 1px; background: var(--line); }
+.msg { margin: 0; padding: 10px 12px; border-radius: 10px; background: #0f2a26; border: 1px solid #2c6b56; color: #9ff0cd; font-size: 14px; }
+.msg.err { background: #2a1424; border-color: #5a3046; color: #ffb3c8; }
+.warn { margin: 0; font-size: 13px; color: var(--amber); }
+.pinbox { padding: 14px; border-radius: 14px; border: 1px solid var(--amber); background: #1b1a30; display: flex; flex-direction: column; gap: 10px; }
+.pinbox .pt { font-size: 15.5px; font-weight: 800; color: var(--amber); }
+.pinbox label { font-size: 14px; color: #d5d9ea; }
+.perr { margin: 0; font-size: 14px; color: #ff8fb2; }
+.figs { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
+.figs .kv b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.figs .kv b.house { color: var(--ok); }
+</style>
+</head>
+<body>
+<div class="wrap">
+	<header>
+		<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="4" r="3" fill="#ffb547"/><circle cx="22.8" cy="7.2" r="2.4" fill="#5e6890"/><circle cx="26" cy="15" r="2.4" fill="#5e6890"/><circle cx="22.8" cy="22.8" r="2.4" fill="#5e6890"/><circle cx="15" cy="26" r="2.4" fill="#5e6890"/><circle cx="7.2" cy="22.8" r="2.4" fill="#5e6890"/><circle cx="4" cy="15" r="2.4" fill="#5e6890"/><circle cx="7.2" cy="7.2" r="2.4" fill="#ff5a8f"/></svg>
+		<div class="t"><h1>Vòng quay Lucky</h1><div class="sub" id="sub">Đang mở…</div></div>
+		<span class="pill wait" id="pill">Đang kết nối…</span>
+	</header>
+	<main id="mainView" hidden style="display: contents">
+		<div class="stage"><canvas id="wheel" aria-hidden="true"></canvas></div>
+		<p class="status" id="status" aria-live="polite"></p>
+		<p class="result" id="result" aria-live="polite" hidden></p>
+		<div class="card" id="potCard" hidden style="gap: 6px">
+			<div class="potrow"><span>Hũ cộng dồn</span><b id="potV">–</b></div>
+			<div class="potrow"><span>Giải thường</span><b class="fund" id="potF">–</b></div>
+		</div>
+		<div class="card" id="offCard" hidden>
+			<div class="kv"><span>Máy chủ trung gian</span><b id="kvSrv">–</b></div>
+			<div class="kv"><span>Mạch phát link</span><b id="kvOwner">–</b></div>
+			<div class="kv"><span>Vòng quay ở quán</span><b id="kvWheel">–</b></div>
+			<p class="muted" id="offText"></p>
+		</div>
+		<p class="note" id="apxNote" hidden aria-live="polite"></p>
+		<div class="card ap" id="apCard" hidden>
+			<div class="cardhead"><h2 class="big">Duyệt danh sách</h2><span class="apn"><b id="apN">0</b> / <span id="apM">0</span> ghế</span></div>
+			<div style="display: flex; flex-direction: column; gap: 6px">
+				<div class="aptime" id="apTime"><span>Tự huỷ nếu chưa duyệt</span><b id="apLeft">còn 02:00</b></div>
+				<div class="bar" id="apBarBox"><i id="apBar" style="width: 100%"></i></div>
+			</div>
+			<div class="rows" id="apRows"></div>
+			<p class="muted">Khách tạm thời không vào chỗ được. Quả cầu đã xác nhận đang nhấp nháy: thấy quả nào sáng mà không có người ngồi thì bấm <b>Bỏ</b>.</p>
+		</div>
+		<button class="btn go" id="spinBtn" type="button" disabled>Quay</button>
+		<button class="btn" id="cancelBtn" type="button" hidden>Huỷ, mở lại nhận chỗ</button>
+		<div class="two" id="twoBtns">
+			<button class="btn" id="resetBtn" type="button" disabled>Đặt lại</button>
+			<button class="btn" id="powerBtn" type="button" disabled>Tắt đèn</button>
+		</div>
+		<div class="card" id="setCard" hidden style="gap: 14px">
+			<h2 class="big">Cài đặt vòng quay <span>· cần mã PIN</span></h2>
+			<p class="msg" id="setMsg" hidden aria-live="polite"></p>
+			<div class="sec">
+				<label class="lbl" for="cntIn">Số thiết bị hoạt động</label>
+				<p class="muted" id="cntNow"></p>
+				<div class="inrow"><input class="inp" id="cntIn" type="number" min="2" max="64" step="1" inputmode="numeric" autocomplete="off"><button class="btn" id="cntBtn" type="button" disabled>Áp dụng</button></div>
+				<p class="muted" id="cntHint">Quả cầu ngoài 1–N không hiện trên vòng quay, TV và trang khách; nút A/B của chúng không nhận.</p>
+			</div>
+			<div class="hr" id="prizeHr"></div>
+			<div class="sec" id="prizeSec">
+				<div class="lbl">Reset giải thưởng</div>
+				<p class="muted" id="prizeText"></p>
+				<button class="btn rm" id="prizeBtn" type="button" disabled>Reset giải thưởng</button>
+			</div>
+			<p class="warn" id="notWaiting" hidden>Chỉ đổi được khi vòng đang chờ.</p>
+			<div class="hr"></div>
+			<div class="sec">
+				<div class="lbl">Số liệu của chủ</div>
+				<p class="muted">Hiện trong 15 giây rồi tự ẩn.</p>
+				<button class="btn" id="statsBtn" type="button" disabled>Xem số liệu của chủ</button>
+				<div class="figs" id="figs" hidden>
+					<div class="kv"><span>Số lượt</span><b id="figN">–</b></div>
+					<div class="kv"><span>Tổng thu</span><b id="figInc">–</b></div>
+					<div class="kv"><span>Đã trả giải thường</span><b id="figReg">–</b></div>
+					<div class="kv"><span>Đã trả hũ</span><b id="figJack">–</b></div>
+					<div class="kv"><span>Số lần nổ hũ</span><b id="figJn">–</b></div>
+					<div class="kv"><span>Lãi của chủ</span><b class="house" id="figHouse">–</b></div>
+				</div>
+			</div>
+			<div class="pinbox" id="pinBox" hidden>
+				<div class="pt" id="pinTitle"></div>
+				<label for="pinIn">Nhập mã PIN điều hành</label>
+				<input class="inp" id="pinIn" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="16">
+				<p class="perr" id="pinErr" hidden aria-live="polite"></p>
+				<div class="two"><button class="btn ok2" id="pinOk" type="button">Xác nhận</button><button class="btn" id="pinNo" type="button">Huỷ</button></div>
+			</div>
+		</div>
+		<div style="display: flex; flex-direction: column; gap: 8px">
+			<h2>Các số đã trúng</h2>
+			<div class="hist" id="hist"><span class="none">Chưa quay lần nào.</span></div>
+		</div>
+		<div id="resBox" hidden style="display: flex; flex-direction: column; gap: 8px">
+			<h2>Các lượt gần đây</h2>
+			<div class="hist" id="resList"></div>
+		</div>
+		<div class="foot">
+			<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9ba3c0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+			<p class="muted">Link này là chìa khoá: ai có link đều quay được. Đừng đăng lên mạng. Thêm trang vào Màn hình chính để mở như ứng dụng.</p>
+		</div>
+	</main>
+	<section class="full" id="badView" hidden>
+		<div class="ico"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ffb547" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/></svg></div>
+		<h2 id="badTitle">Link này đã hết hiệu lực</h2>
+		<p id="badText">Người quản lý vòng quay đã tạo link mới, nên link cũ không quay được nữa.</p>
+		<div class="card">
+			<h2 style="font-size: 14px">Cần làm gì?</h2>
+			<p class="muted">Xin link mới từ người quản lý vòng quay.</p>
+			<p class="muted">Nếu bạn vừa chép link bằng tay: kiểm tra đã chép đủ cả phần sau dấu #.</p>
+		</div>
+	</section>
+</div>
+<script>
+(() => {
+	'use strict';
+	const $ = (id) => document.getElementById(id);
+
+	const RELAY = 'wss://lucky-relay.lucky-wheel-usa.workers.dev';
+
+	const qBroker = new URLSearchParams(location.search).get('broker') || '';
+	const LOCAL_BROKER = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^ws:\/\/(localhost|127\.0\.0\.1):\d{1,5}(\/[^\s#?]*)?$/.test(qBroker) ? qBroker : '';
+	const BROKERS = LOCAL_BROKER ? [LOCAL_BROKER] : (RELAY ? [RELAY + '/hivemq', RELAY + '/emqx'] : []).concat(['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt']);
+	const FRESH_S = 90;
+
+	const hp = new URLSearchParams(location.hash.slice(1));
+	const id = hp.get('b') || '', k64 = hp.get('k') || '';
+	const b64dec = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+	const b64enc = (u) => { let s = ''; u.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
+	const te = new TextEncoder(), td = new TextDecoder();
+	let keyBytes = null;
+	try {
+		if (/^[A-Za-z0-9_-]{12}$/.test(id) && /^[A-Za-z0-9_-]{22}$/.test(k64)) keyBytes = b64dec(k64.replace(/-/g, '+').replace(/_/g, '/') + '==');
+	} catch (e) { keyBytes = null; }
+	const topicS = 'lucky-wheel/' + id + '/s', topicC = 'lucky-wheel/' + id + '/c';
+
+	const linkP = +hp.get('p') || 0;
+	let owner = { p: linkP, g: hp.has('g') ? +hp.get('g') : null, r: !linkP && hp.has('g') };
+	try { const c = JSON.parse(localStorage.getItem('lw.owner.' + id) || 'null'); if (c && !owner.p && !owner.r && (c.p || c.r)) owner = c; } catch (e) {  }
+	const ownerText = () => (owner.r ? 'remote cầm tay' : owner.p ? `quả cầu số ${owner.p}` : '') + ((owner.r || owner.p) && owner.g !== null ? ` · nhóm ${owner.g}` : '');
+
+	function setPill(text, cls, dot) {
+		const p = $('pill');
+		p.className = 'pill ' + cls; p.textContent = '';
+		if (dot) p.append(document.createElement('i'));
+		p.append(text);
+	}
+	let revoked = false;
+	function showBad(title, text) {
+		revoked = true;
+		$('mainView').hidden = true; $('badView').hidden = false;
+		$('badTitle').textContent = title; $('badText').textContent = text;
+		setPill('Hết hiệu lực', '', false);
+		$('sub').textContent = 'Không mở được vòng quay';
+	}
+	if (!keyBytes || keyBytes.length !== 16 || !window.crypto || !crypto.subtle) {
+		showBad('Link không đúng', !window.crypto || !crypto.subtle ? 'Trình duyệt này không mở được link quay từ xa. Hãy mở bằng Chrome hoặc Safari.'
+			: 'Link bị thiếu hoặc sai. Hãy quét lại mã QR trên trang Vòng quay của mạch.');
+		return;
+	}
+	$('mainView').hidden = false;
+	let key = null;
+
+	async function openMsg(b64, aad) {
+		const raw = b64dec(b64);
+		if (raw.length < 30) throw new Error('short');
+		const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12), additionalData: te.encode(aad), tagLength: 128 }, key, raw.slice(12));
+		return JSON.parse(td.decode(pt));
+	}
+	async function sealMsg(obj, aad) {
+		const iv = crypto.getRandomValues(new Uint8Array(12));
+		const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(aad), tagLength: 128 }, key, te.encode(JSON.stringify(obj))));
+		const out = new Uint8Array(12 + ct.length);
+		out.set(iv); out.set(ct, 12);
+		return b64enc(out);
+	}
+
+	const strBytes = (s) => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+	function packet(type, body) {
+		const len = []; let n = body.length;
+		do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; len.push(d); } while (n > 0);
+		return new Uint8Array([type, ...len, ...body]);
+	}
+	class Mq {
+		constructor(url) { this.url = url; this.up = false; this.buf = new Uint8Array(0); this.delay = 1000; this.ws = null; this.ping = 0; this.tries = 0; }
+		open() {
+			let ws;
+			try { ws = new WebSocket(this.url, ['mqtt']); } catch (e) { this.retry(); return; }
+			this.ws = ws; ws.binaryType = 'arraybuffer';
+			ws.onopen = () => {
+				const cid = 'lwp-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
+				ws.send(packet(0x10, [...strBytes('MQTT'), 4, 0x02, 0, 30, ...strBytes(cid)]));
+			};
+			ws.onmessage = (e) => this.feed(new Uint8Array(e.data));
+			ws.onclose = () => { this.up = false; clearInterval(this.ping); this.ws = null; changed(); this.retry(); };
+			ws.onerror = () => {};
+		}
+		retry() { this.tries++; this.timer = setTimeout(() => this.open(), this.delay); this.delay = Math.min(this.delay * 2, 30000); }
+		wake() { if (!this.ws && key) { clearTimeout(this.timer); this.delay = 1000; this.open(); } }
+		feed(bytes) {
+			const all = new Uint8Array(this.buf.length + bytes.length);
+			all.set(this.buf); all.set(bytes, this.buf.length);
+			let i = 0;
+			while (i + 2 <= all.length) {
+				let len = 0, mul = 1, j = i + 1, done = false;
+				for (; j < all.length && j < i + 5; j++) { len += (all[j] & 127) * mul; mul *= 128; if (!(all[j] & 128)) { done = true; break; } }
+				if (!done || j + 1 + len > all.length) break;
+				this.handle(all[i], all.subarray(j + 1, j + 1 + len));
+				i = j + 1 + len;
+			}
+			this.buf = all.slice(i);
+		}
+		handle(h, p) {
+			const type = h >> 4;
+			if (type === 2) {
+				if (p[1] !== 0) { this.ws.close(); return; }
+				this.up = true; this.delay = 1000;
+				last.delete(this); validSince = false; firstBad = 0;
+				this.ws.send(packet(0x82, [0, 1, ...strBytes(topicS), 0]));
+				this.ping = setInterval(() => { if (this.ws && this.ws.readyState === 1) this.ws.send(new Uint8Array([0xC0, 0])); }, 20000);
+				changed();
+			} else if (type === 3) {
+				const tl = (p[0] << 8) | p[1], topic = td.decode(p.subarray(2, 2 + tl));
+				let at = 2 + tl;
+				if ((h >> 1) & 3) at += 2;
+				if (topic === topicS) onState(this, td.decode(p.subarray(at)), (h & 1) === 1);
+			}
+		}
+		publish(topic, text) {
+			if (!this.up || !this.ws || this.ws.readyState !== 1) return false;
+			this.ws.send(packet(0x30, [...strBytes(topic), ...te.encode(text)]));
+			return true;
+		}
+	}
+	const links = BROKERS.map((u) => new Mq(u));
+
+	const last = new Map();
+	let st = null, stAt = 0, firstBad = 0, everOk = false, validSince = false;
+	const startAt = Date.now();
+	async function onState(link, text, retained) {
+		const now = Date.now();
+		if (revoked) return;
+		if (text === '0' || text === 'x') { last.set(link, { kind: text === '0' ? 'gone' : 'off', at: now }); changed(); return; }
+		let s;
+		try { s = await openMsg(text, 's|' + id); } catch (e) { if (!firstBad) firstBad = now; changed(); return; }
+		if (!s || s.v !== 1) return;
+		if (s.rev === 1) {
+			showBad('Link này đã hết hiệu lực', 'Người quản lý vòng quay vừa tạo link mới, nên link này không quay được nữa.');
+			return;
+		}
+		everOk = true; validSince = true;
+		const sg = typeof s.g === 'number' ? s.g : null, sr = s.p === 0 && !linkP;
+		if ((s.p || sr) && (s.p !== owner.p || sg !== owner.g || sr !== !!owner.r)) {
+			owner = sr ? { p: 0, g: sg, r: true } : { p: s.p, g: sg };
+			try { localStorage.setItem('lw.owner.' + id, JSON.stringify(owner)); } catch (e) {  }
+		}
+		last.set(link, { kind: 'state', st: s, at: now, live: !retained });
+		changed();
+	}
+	function fresh(e, now) {
+		if (e.live && now - e.at < FRESH_S * 1000) return true;
+		return !!e.st.t && Math.abs(now / 1000 - e.st.t) < FRESH_S;
+	}
+	function newer(a, b) {
+		if (!b) return true;
+		if (a.st.b === b.st.b) return a.st.q > b.st.q;
+		if (a.st.t && b.st.t) return a.st.t > b.st.t;
+		return a.at > b.at;
+	}
+
+	function profile(D, T, k) {
+		const Ta = Math.min(0.6, T * 0.15), Td = T * 0.5, Tc = T - Ta - Td;
+		const v0 = D / (Ta / 2 + Tc + Td / (k + 1));
+		return { D, T, k, Ta, Tc, Td, v0, sA: v0 * Ta / 2, sC: v0 * Tc };
+	}
+	function posAt(p, t) {
+		if (t <= 0) return 0;
+		if (t < p.Ta) return p.v0 * t * t / (2 * p.Ta);
+		if (t < p.Ta + p.Tc) return p.sA + p.v0 * (t - p.Ta);
+		if (t < p.T) { const u = (t - p.Ta - p.Tc) / p.Td; return p.sA + p.sC + p.v0 * p.Td * (1 - Math.pow(1 - u, p.k + 1)) / (p.k + 1); }
+		return p.D;
+	}
+	function timeAt(p, s) {
+		if (s <= 0) return 0;
+		if (s >= p.D) return p.T;
+		if (s < p.sA) return Math.sqrt(2 * p.Ta * s / p.v0);
+		if (s < p.sA + p.sC) return p.Ta + (s - p.sA) / p.v0;
+		const r = (s - p.sA - p.sC) * (p.k + 1) / (p.v0 * p.Td);
+		return p.Ta + p.Tc + p.Td * (1 - Math.pow(Math.max(0, 1 - r), 1 / (p.k + 1)));
+	}
+	const hexRgb = (h) => { const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+	function hueRgb(h) {
+		const f = (n) => { const k = (n + h / 30) % 12; return 255 * (0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+		return [f(0), f(8), f(4)];
+	}
+	const scale = (c, b) => c.map((v) => v * b);
+
+	let seats = null;
+
+	const APPROVE_MS = 120000, FIGURES_MS = 15000, SPIN_BLOCK_MS = 3000;
+	let part5 = false, srcPage = null, srcPhone = null;
+	let apEnd = 0;
+	let apSeq = 0;
+	let apxUntil = 0, apxText = '', blockUntil = 0, cancelAt = 0;
+	const apOn = () => online && part5 && apEnd > 0;
+	function seatSet(hex) {
+		if (typeof hex !== 'string' || !/^[0-9a-fA-F]*$/.test(hex)) return null;
+		const s = new Set();
+		for (let j = 0; j < hex.length; j++) {
+			const d = parseInt(hex[hex.length - 1 - j], 16);
+			for (let b = 0; b < 4; b++) if (d & (1 << b)) s.add(j * 4 + b + 1);
+		}
+		return s;
+	}
+
+	const fmt = (v) => String(Math.round(+v || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+	const potOn = () => !!(st && st.pot && st.pot.on);
+	const money = (v) => fmt(v) + (potOn() && st.pot.u ? ' ' + st.pot.u : '');
+
+	const KIND_TEXT = (k, pz) => k === 1 ? 'Ghế trống' : k !== 2 && k !== 3 ? '' : (k === 3 ? 'Nổ hũ' : potOn() && pz !== 0 ? 'Trúng thường' : 'Trúng') + (potOn() && pz > 0 ? ' · ' + money(pz) : '');
+	const KIND_CLASS = ['', 'miss', 'hit', 'jack'];
+	const mmss = (sec) => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+	const SEAT_DIM = [0x8f, 0xa8, 0xff], MISS_RGB = [0x40, 0x48, 0x58], MISS_TEXT = [155, 163, 192];
+	let run = null;
+	function makeRun(c, mode, t0, list) {
+		const n = Math.max(1, c.n), D = c.r * n + ((c.w - c.s % n) % n + n) % n;
+		return { id: c.id, mode, t0, n, w: c.w, s: c.s, dur: c.dur, trail: c.trail, bg: c.bg / 100, end: c.end,
+			run: hexRgb(c.col[0]), win: hexRgb(c.col[1]), p: profile(Math.max(1, D), c.dur / 1000, c.k),
+
+			st: mode === 1 ? (Array.isArray(c.st) ? new Set(c.st) : list) : null, kd: mode === 1 ? c.kd || 0 : 0 };
+	}
+	function boardColor(i, now, N) {
+		if (!st || st.on === false || !online) return [0, 0, 0];
+		if (apOn()) {
+			if (!seats || !seats.has(i + 1)) return scale(SEAT_DIM, 0.15 + 0.07 * Math.sin(now * 2 * Math.PI / 3000));
+			return Math.floor(Math.max(0, apEnd - now) / 500) % 2 === 1 ? hueRgb((i * 360 / N + now / 1000 * 25) % 360) : [0, 0, 0];
+		}
+		if (!run) {
+			if (seats && !seats.has(i + 1)) return scale(SEAT_DIM, 0.15 + 0.07 * Math.sin(now * 2 * Math.PI / 3000));
+			return hueRgb((i * 360 / N + now / 1000 * 25) % 360);
+		}
+		const ms = now - run.t0, inList = !run.st || run.st.has(i + 1);
+		const bgc = inList ? scale(run.run, run.bg) : [0, 0, 0];
+		if (i >= run.n) return [0, 0, 0];
+		if (ms < 0) return bgc;
+		if (run.mode === 2) return Math.floor(ms / 500) === i ? run.run : bgc;
+		const p = run.p, t = ms / 1000, steps = Math.floor(posAt(p, t) + 1e-4), n = run.n;
+		const head = (run.s % n + steps) % n;
+		if (t >= p.T && i === run.w) {
+			const tf = t - p.T;
+			if (run.kd === 1) return tf < 0.9 && Math.floor(tf / 0.15) % 2 === 0 ? MISS_RGB : [0, 0, 0];
+			if (run.kd === 3 && tf < 6) return hueRgb((tf * 300) % 360);
+			if (run.end === 0 && tf < 0.9) return Math.floor(tf / 0.15) % 2 ? bgc : run.win;
+			if (run.end === 1 && tf < 3) return hueRgb((tf * 300) % 360);
+			return run.win;
+		}
+		if (run.kd === 3 && t >= p.T && t - p.T < 6 && inList) return Math.floor((t - p.T) * 8) % 2 ? bgc : run.win;
+		if (i === head) return run.run;
+		if (!run.trail) return bgc;
+		const back = ((head - i) % n + n) % n;
+		if (steps < back) return bgc;
+		const age = t - timeAt(p, steps - back + 1);
+		return scale(run.run, Math.max(inList ? run.bg : 0, Math.exp(-age * 1000 / run.trail)));
+	}
+
+	const wheel = $('wheel'), ctx = wheel.getContext('2d');
+	function draw(now) {
+		const r = wheel.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+		const w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+		if (wheel.width !== w || wheel.height !== h) { wheel.width = w; wheel.height = h; }
+		ctx.clearRect(0, 0, w, h);
+		const N = run && !apOn() ? run.n : (st ? st.N : 26), S = Math.min(w, h), cx = w / 2, cy = h / 2;
+		const R = S * 0.42, rn = Math.min(S * 0.045, (Math.PI * R / N) * 0.62);
+		for (let i = 0; i < N; i++) {
+			const a = -Math.PI / 2 + i * 2 * Math.PI / N, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+			const c = boardColor(i, now, N), b = Math.max(c[0], c[1], c[2]) / 255;
+			ctx.save();
+			if (b > 0.04) { ctx.shadowColor = `rgba(${c.map(Math.round).join(',')},${(0.9 * b).toFixed(3)})`; ctx.shadowBlur = rn * 2.2 * b; }
+			const base = [27, 34, 64], m = c.map((v, k) => Math.round(Math.max(base[k] * (1 - b), v)));
+			ctx.fillStyle = `rgb(${m.join(',')})`;
+			ctx.beginPath(); ctx.arc(x, y, rn * 1.2, 0, Math.PI * 2); ctx.fill();
+			ctx.restore();
+			ctx.fillStyle = b > 0.55 ? '#14100a' : '#6b7499';
+			ctx.font = `700 ${Math.round(rn * 0.85)}px ui-monospace, Consolas, monospace`;
+			ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+			ctx.fillText(String(i + 1), x, y + rn * 0.04);
+		}
+		let big = null, small = 'Sẵn sàng', hint = 'Bấm Quay để bắt đầu', color = [233, 235, 244];
+		ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+		const font = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif';
+		if (online && apOn()) {
+			const left = Math.max(0, apEnd - now), sec = Math.ceil(left / 1000);
+			ctx.fillStyle = '#ffb547'; ctx.font = `800 ${Math.round(S * 0.062)}px ${font}`;
+			ctx.fillText('Đang chốt', cx, cy - S * 0.1);
+			ctx.fillStyle = '#aeb7e0'; ctx.font = `500 ${Math.round(S * 0.04)}px ${font}`;
+			ctx.fillText('Chờ duyệt · tự huỷ sau', cx, cy - S * 0.035);
+			ctx.fillStyle = sec <= 30 ? '#ff8fb2' : '#ffb547'; ctx.font = `800 ${Math.round(S * 0.1)}px ${font}`;
+			ctx.fillText(mmss(sec), cx, cy + S * 0.06);
+			return;
+		}
+		if (!online) { small = everOk ? 'Không thấy vòng quay' : 'Đang tìm vòng quay…'; hint = ''; }
+		else if (st && st.on === false) { small = 'Đèn đang tắt'; hint = 'Bấm Bật đèn để quay'; }
+		else if (now < apxUntil && !busy()) {
+			ctx.fillStyle = '#ff8fb2'; ctx.font = `800 ${Math.round(S * 0.062)}px ${font}`;
+			ctx.fillText('Đã huỷ', cx, cy - S * 0.03);
+			ctx.fillStyle = '#aeb7e0'; ctx.font = `500 ${Math.round(S * 0.04)}px ${font}`;
+			ctx.fillText('Mở lại nhận chỗ', cx, cy + S * 0.045);
+			return;
+		}
+		else if (run) {
+			const ms = now - run.t0;
+			if (ms < 0) small = 'Chuẩn bị…';
+			else if (run.mode === 2) { small = 'Điểm danh'; const k = Math.floor(ms / 500); if (k < run.n) big = k + 1; }
+			else if (ms < run.dur) {
+				small = 'Đang quay…';
+				big = (run.s % run.n + Math.floor(posAt(run.p, ms / 1000) + 1e-4)) % run.n + 1; color = run.run;
+			} else { big = run.w + 1; small = run.kd ? KIND_TEXT(run.kd) : 'Số trúng'; color = run.kd === 1 ? MISS_TEXT : run.win; }
+		} else if (part5 && seats) { hint = seats.size + ' ghế đã xác nhận'; }
+		else if (st && st.w) { hint = 'Lần trước trúng số ' + st.w; }
+		if (big !== null) {
+			ctx.fillStyle = '#9ba3c0'; ctx.font = `600 ${Math.round(S * 0.045)}px ${font}`;
+			ctx.fillText(small, cx, cy - S * 0.15);
+			ctx.fillStyle = `rgb(${color.map(Math.round).join(',')})`; ctx.font = `800 ${Math.round(S * 0.26)}px ${font}`;
+			ctx.fillText(String(big), cx, cy + S * 0.03);
+		} else {
+			ctx.fillStyle = '#e9ebf4'; ctx.font = `700 ${Math.round(S * 0.06)}px ${font}`;
+			ctx.fillText(small, cx, hint ? cy - S * 0.03 : cy);
+			if (hint) {
+				ctx.fillStyle = '#9ba3c0'; ctx.font = `500 ${Math.round(S * 0.04)}px ${font}`;
+				ctx.fillText(hint, cx, cy + S * 0.045);
+			}
+		}
+	}
+	let raf = 0;
+	function frame(now) { raf = 0; draw(Date.now()); tickUi(); if (!document.hidden) raf = requestAnimationFrame(frame); }
+	function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+	let online = false, lastSeen = 0, bestLink = null;
+	function say(msg, err = false) { $('status').textContent = msg; $('status').classList.toggle('err', err); }
+	function changed() {
+		if (revoked) return;
+		const now = Date.now();
+		let best = null, off = false;
+		bestLink = null;
+		last.forEach((e, l) => {
+			if (e.kind === 'off') off = true;
+			if (e.kind === 'state' && fresh(e, now) && newer(e, best)) { best = e; bestLink = l; }
+			if (e.kind === 'state') lastSeen = Math.max(lastSeen, e.st.t ? e.st.t * 1000 : e.at);
+		});
+		const srvUp = links.some((l) => l.up);
+
+		if (!best && !validSince && firstBad && now - firstBad > 6000) {
+			showBad('Link này đã hết hiệu lực', 'Người quản lý vòng quay đã tạo link mới, nên link cũ không quay được nữa.');
+			return;
+		}
+		const wasOnline = online;
+		online = !!best;
+		if (best) {
+			if (best.st !== st) {
+				const prevRun = run ? run.id : 0, prevRes = st ? JSON.stringify(st.res || []) : '', prevAp = apEnd;
+				st = best.st; stAt = best.at; seats = seatSet(st.st);
+				part5 = typeof st.sp === 'string';
+				srcPage = seatSet(st.sp); srcPhone = seatSet(st.sf);
+				if (st.cur && st.m) {
+					const t0 = stAt - st.cur.el;
+					if (!run || run.id !== st.cur.id) run = makeRun(st.cur, st.m, t0, seats);
+				} else run = null;
+				if (part5 && st.ap && st.ap.s > 0) {
+
+					const end = stAt + st.ap.s * 1000;
+					const same = prevAp && end <= prevAp + 2000;
+					apEnd = same ? Math.min(prevAp, end) : end;
+					if (!same) apSeq++;
+				} else if (prevAp) {
+					apEnd = 0;
+					const spun = (run && run.mode === 1 && run.id !== prevRun) || JSON.stringify(st.res || []) !== prevRes;
+					if (!spun) {
+						apxText = now - cancelAt < 8000 || prevAp - now > 3000 ? 'Quản lý đã huỷ vòng.' : 'Vòng đã huỷ vì chưa duyệt sau 120 giây.';
+						apxUntil = now + 5000; blockUntil = now + SPIN_BLOCK_MS;
+					}
+				}
+				gotState();
+			}
+		}
+		if (online) setPill('Đã kết nối', 'ok', true);
+		else if (now - startAt > 7000) setPill('Mất kết nối', 'bad', true);
+		else setPill('Đang kết nối…', 'wait', false);
+		const who = ownerText();
+		$('sub').textContent = st && online ? (who ? `Link của ${who} · ${st.o}/${st.N} online` : `${st.N} quả cầu · ${st.o} đang online`)
+			: off ? 'Quay từ xa đang tắt' : now - startAt < 7000 ? 'Đang tìm vòng quay…' : (who ? `Không thấy ${who}` : 'Không thấy vòng quay');
+		const showOff = !online && now - startAt > 7000;
+		$('offCard').hidden = !showOff;
+		$('potCard').hidden = !(online && potOn());
+		if (!online) $('result').hidden = true;
+		else if (!wasOnline && st && !busy()) renderResults();
+		if (showOff) {
+			$('kvSrv').textContent = srvUp ? '● Đã nối' : '● Không nối được'; $('kvSrv').className = srvUp ? 'ok' : 'bad';
+			$('kvWheel').textContent = off ? '● Đã tắt quay từ xa' : '● Không thấy'; $('kvWheel').className = 'bad';
+			$('kvOwner').textContent = who ? who.charAt(0).toUpperCase() + who.slice(1) : 'Chưa rõ (link cũ)';
+			const seen = lastSeen ? ` Lần cuối thấy lúc ${new Date(lastSeen).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}.` : '';
+			$('offText').textContent = !srvUp ? 'Điện thoại chưa vào được máy chủ. Kiểm tra mạng của điện thoại.'
+				: off ? 'Người quản lý đã tắt quay từ xa trên mạch. Bật lại trên trang Vòng quay của mạch.'
+				: `Nhờ người ở quán kiểm tra ${who || 'mạch phát link'}: có điện không, WiFi có vào được internet không. Trang tự nối lại ngay khi mạch đó online.` + seen;
+		}
+		buttons();
+		renderAp(now);
+		renderSettings(now);
+		kick();
+	}
+	function busy() { return run && (Date.now() - run.t0 < (run.mode === 2 ? run.n * 500 : run.dur)); }
+
+	function waitingNow(now) {
+		if (!st || apEnd) return false;
+		if (!run) return true;
+		if (run.mode !== 1 || run.kd === 1) return false;
+		return now - run.t0 - run.dur >= 8000;
+	}
+	const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+	function buttons() {
+		const ok = online && !pending, now = Date.now(), ap = apOn(), n = seats ? seats.size : 0;
+		let dis = !ok || busy() || (st && st.on === false);
+
+		if (part5 && !ap) dis = dis || !waitingNow(now) || now < blockUntil;
+		if (ap) dis = dis || n === 0;
+		$('spinBtn').disabled = !!dis;
+		$('resetBtn').disabled = !ok || busy();
+		$('powerBtn').disabled = !ok || busy();
+		setText($('powerBtn'), st && st.on === false ? 'Bật đèn' : 'Tắt đèn');
+		setText($('spinBtn'), busy() ? 'Đang quay…' : ap ? `Duyệt và quay · ${n} người` : part5 ? 'Chốt danh sách' : 'Quay');
+		$('spinBtn').classList.toggle('busy', !!busy());
+		$('twoBtns').hidden = ap; $('cancelBtn').hidden = !ap;
+		$('cancelBtn').disabled = !ok;
+	}
+	let tickAt = 0;
+	function tickUi() {
+		const now = Date.now();
+		if (now - tickAt < 250 || revoked) return;
+		tickAt = now;
+		buttons(); renderAp(now); renderSettings(now); watchSeat(now); watchCheck(now);
+	}
+
+	let rowsKey = '';
+	function renderAp(now) {
+		const on = apOn();
+		$('apCard').hidden = !on;
+		const note = online && !on && now < apxUntil;
+		$('apxNote').hidden = !note;
+		if (note) setText($('apxNote'), apxText + ' Đã mở lại nhận chỗ.');
+		if (!on) { rowsKey = ''; return; }
+		const list = seats ? [...seats].filter((p) => p <= st.N).sort((a, b) => a - b) : [];
+		setText($('apN'), String(list.length)); setText($('apM'), String(st.N));
+		const left = Math.max(0, apEnd - now), sec = Math.ceil(left / 1000), late = sec <= 30;
+		setText($('apLeft'), 'còn ' + mmss(sec));
+		$('apTime').classList.toggle('late', late); $('apBarBox').classList.toggle('late', late);
+		$('apBar').style.width = Math.min(100, left / APPROVE_MS * 100).toFixed(1) + '%';
+		const free = online && !pending;
+		const key = list.map((p) => p + (srcPhone && srcPhone.has(p) ? 'f' : srcPage && srcPage.has(p) ? 'p' : 'a')).join(',') + '|' + st.N + '|' + free;
+		if (key === rowsKey) return;
+		rowsKey = key;
+		const box = $('apRows'); box.textContent = '';
+		list.forEach((p) => {
+			const phone = !!(srcPhone && srcPhone.has(p)), page = !phone && !!(srcPage && srcPage.has(p));
+			const row = document.createElement('div'); row.className = 'row' + (phone ? ' phone' : '');
+			const dot = document.createElement('span'); dot.className = 'dot'; dot.textContent = p;
+			const hue = Math.round((p - 1) * 360 / Math.max(1, st.N));
+			dot.style.background = `hsl(${hue}, 95%, 55%)`; dot.style.boxShadow = `0 0 12px hsla(${hue}, 95%, 55%, .6)`;
+			const rt = document.createElement('div'); rt.className = 'rt';
+			const b = document.createElement('b'); b.textContent = 'Ghế ' + p;
+			const sp = document.createElement('span'); sp.textContent = phone ? 'Điện thoại (quét QR)' : page ? 'Quản lý đặt' : 'Nút A trên quả cầu';
+			rt.append(b, sp);
+			const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn rm'; rm.textContent = 'Bỏ';
+			rm.dataset.s = p; rm.disabled = !free; rm.setAttribute('aria-label', 'Bỏ ghế ' + p);
+			row.append(dot, rt, rm);
+			box.append(row);
+		});
+	}
+	function gotState() {
+		const hist = $('hist'); hist.textContent = '';
+		if (!st.h || !st.h.length) { const s = document.createElement('span'); s.className = 'none'; s.textContent = 'Chưa quay lần nào.'; hist.append(s); }
+		else st.h.forEach((v, k) => { const c = document.createElement('span'); c.className = 'chip' + (k === st.h.length - 1 ? ' last' : ''); c.textContent = v; hist.append(c); });
+		if (pending && st.a === pending.i) {
+			const p = pending; pending = null; clearTimeout(p.timer); p.extra = null;
+			const r = p.after ? p.after(st, p) : [p.done, false];
+			say(r[0], r[1]);
+		} else if (pending && st.n !== pending.n && !pending.resent) {
+			if (pending.kind) {
+				const p = pending; pending = null; clearTimeout(p.timer); p.extra = null;
+				missed(p);
+				if (pinAsk && pinAsk.i === p.i) { clearTimeout(pinAsk.timer); pinAsk = null; showMsg('Vòng quay chưa nhận lệnh. Thử lại nhé.', true); }
+			} else { pending.resent = true; sendNow(pending); }
+		}
+
+		if (part5 && st.pr && typeof st.pr === 'object') {
+			lockEnd = st.pr.w > 0 ? stAt + st.pr.w * 1000 : 0;
+
+			if (pinLast && !pinLast.done && st.pr.i === pinLast.i) pinAnswered(st.pr, pinLast);
+		} else lockEnd = 0;
+		watchSeat(Date.now()); watchCheck(Date.now());
+
+		const ahead = run && busy() && st.m === 1 && st.cur && st.cur.id === run.id && st.cur.el >= st.cur.dur;
+		if (!ahead) renderResults();
+
+		if (run && busy()) setTimeout(() => { buttons(); if (!pending && !(watch && watch.shown)) say(''); renderResults(); }, Math.max(50, run.t0 + run.dur - Date.now() + 50));
+	}
+
+	function renderResults() {
+		const res = $('result'), stopped = online && !apOn() && run && run.mode === 1 && KIND_TEXT(run.kd) && Date.now() - run.t0 >= run.dur;
+		res.hidden = !stopped;
+		if (stopped) {
+			res.textContent = `Số ${run.w + 1} · ${KIND_TEXT(run.kd, st.cur && st.cur.id === run.id ? st.cur.pz || 0 : undefined)}`;
+			res.className = 'result ' + KIND_CLASS[run.kd];
+		}
+		const list = $('resList'), has = Array.isArray(st.res) && st.res.length > 0;
+		$('resBox').hidden = !has;
+		list.textContent = '';
+		if (has) st.res.slice().reverse().forEach((r) => {
+			const c = document.createElement('span'), t = KIND_TEXT(r[1], r[2]);
+			c.className = 'chip rchip ' + (KIND_CLASS[r[1]] || '');
+			c.textContent = t ? `${r[0]} · ${t}` : String(r[0]);
+			list.append(c);
+		});
+		$('potCard').hidden = !(online && potOn());
+		if (potOn()) { $('potV').textContent = money(st.pot.v); $('potF').textContent = money(st.pot.f); }
+	}
+
+	let pending = null;
+	async function sendNow(p) {
+		p.n = st.n;
+		const msg = await sealMsg(Object.assign({ v: 1, a: p.a, n: p.n, i: p.i }, p.extra || {}), 'c|' + id);
+
+		let sent = !!bestLink && bestLink.publish(topicC, msg);
+		if (!sent) links.forEach((l) => { if (l.publish(topicC, msg)) sent = true; });
+		if (!sent) { pending = null; say('Chưa nối được máy chủ, thử lại sau giây lát.', true); buttons(); }
+	}
+
+	function command(a, sending, done, extra = null, after = null) {
+		if (!online || pending || !st) return '';
+		const i = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+		const kind = !part5 ? '' : a === 'spin' ? (apOn() ? 'approve' : 'start') : a === 'reset' ? (apOn() ? 'cancel' : 'reset') : ['count', 'prize', 'stats'].includes(a) ? 'pin' : '';
+		watch = null;
+		const p = pending = { a, i, done, extra, after, resent: false, kind, run: run ? run.id : 0, ap: apSeq, hadHist: !!((st.h && st.h.length) || (st.res && st.res.length)) };
+		p.timer = setTimeout(() => {
+			if (pending !== p) return;
+			pending = null; p.extra = null;
+			if (p.kind) missed(p); else say('Vòng quay chưa nhận lệnh. Thử lại nhé.', true);
+			buttons(); renderSettings(Date.now()); watchCheck(Date.now());
+		}, 6000);
+		say(sending); buttons();
+		sendNow(pending);
+		return i;
+	}
+	$('spinBtn').addEventListener('click', () => {
+		if (!part5) { command('spin', 'Đang gửi lệnh quay…', 'Vòng quay đang chạy!'); return; }
+		const before = run ? run.id : 0;
+
+		if (apOn()) command('spin', 'Đang gửi lệnh quay…', '', { ap: 1 }, (s, p) => {
+			if (s.m === 1 && s.cur && s.cur.id !== before) return ['Vòng quay đang chạy!', false];
+			watchFor(p, 3000); return ['Đang gửi lệnh quay…', false];
+		});
+		else command('spin', 'Đang chốt danh sách…', '', { ap: 0 }, (s, p) => {
+			if (s.ap) return ['', false];
+			watchFor(p, 3000); return ['Đang chốt danh sách…', false];
+		});
+	});
+
+	let watch = null;
+	function watchFor(p, lineIn) {
+		watch = { kind: p.kind, i: p.i, run: p.run, ap: p.ap, hadHist: p.hadHist, a0: st ? st.a : undefined, ackAt: 0, lineAt: Date.now() + lineIn, shown: false };
+	}
+	function missed(p) { watchFor(p, 0); }
+	function watchCheck(now) {
+		if (!watch || !st) return;
+		const w = watch, apGone = !apEnd || apSeq !== w.ap;
+		const hist = !!((st.h && st.h.length) || (st.res && st.res.length));
+		if (st.a === w.i && !w.ackAt) w.ackAt = now;
+		let done = null;
+		if (w.kind === 'start' && apEnd) done = '';
+		else if (w.kind === 'start' && w.ackAt && now - w.ackAt >= SPIN_BLOCK_MS) {
+
+			if (!w.plain) { w.plain = w.shown = true; if (!pending) say('Vòng quay chưa chốt danh sách.', true); }
+			return;
+		}
+		else if (w.kind === 'approve' && run && run.mode === 1 && run.id !== w.run) done = busy() ? 'Vòng quay đang chạy!' : '';
+		else if ((w.kind === 'approve' || w.kind === 'cancel') && apGone) done = '';
+		else if (w.kind === 'reset' && (w.hadHist ? !hist : st.a === w.i))
+			done = w.hadHist ? 'Đã đặt lại: các số đã trúng được xoá.' : '';
+		else if (w.kind === 'reset' && (apEnd || (!w.hadHist && (hist || (st.a !== w.a0 && st.a !== w.i))))) done = '';
+		else if (w.kind === 'pin' && pinLast && pinLast.i === w.i && pinLast.done) done = '';
+		if (done !== null) { watch = null; if (!pending) say(done); }
+		else if (!w.shown && now >= w.lineAt) { w.shown = true; if (!pending) say('Vòng quay chưa nhận lệnh. Thử lại nhé.', true); }
+	}
+
+	$('cancelBtn').addEventListener('click', () => { if (command('reset', 'Đang huỷ…', '', { ap: 1 })) cancelAt = Date.now(); });
+	$('apRows').addEventListener('click', (e) => {
+		const b = e.target.closest('button[data-s]');
+		if (!b || b.disabled) return;
+		const n = +b.dataset.s;
+
+		command('seat', `Đang bỏ ghế ${n}…`, '', { s: n, on: false }, () => { seatWatch = { n, until: Date.now() + 4000 }; return [`Đang bỏ ghế ${n}…`, false]; });
+	});
+	let seatWatch = null;
+	function watchSeat(now) {
+		if (!seatWatch || !st) return;
+		const w = seatWatch;
+		if (seats && !seats.has(w.n)) { seatWatch = null; if (!pending) say(`Đã bỏ ghế ${w.n}.`); }
+		else if (now > w.until) { seatWatch = null; if (!pending) say(`Chưa bỏ được ghế ${w.n}. Thử lại nhé.`, true); }
+	}
+	$('resetBtn').addEventListener('click', () => command('reset', 'Đang đặt lại…', 'Đã đặt lại: các số đã trúng được xoá.'));
+	$('powerBtn').addEventListener('click', () => {
+		const on = st && st.on === false;
+		command(on ? 'on' : 'off', on ? 'Đang bật đèn…' : 'Đang tắt đèn…', on ? 'Đã bật đèn cả vòng.' : 'Đã tắt đèn cả vòng.');
+	});
+
+	let pinFor = null;
+	let pinAsk = null;
+	let pinLast = null;
+	let pinErrText = '', lockEnd = 0, figsI = '', figsAt = 0, setMsgV = null;
+	function showMsg(text, err = false) { setMsgV = text ? { text, err } : null; }
+	function closePin() { pinFor = null; pinErrText = ''; $('pinIn').value = ''; }
+	function openPin(x) {
+		if (!online || pending || pinAsk) return;
+		pinFor = x; pinErrText = ''; showMsg(''); $('pinIn').value = '';
+		renderSettings(Date.now());
+		$('pinBox').scrollIntoView({ block: 'nearest' });
+		$('pinIn').focus();
+	}
+	function pinAnswered(pr, q) {
+		q.done = true;
+		const late = !(pinAsk && pinAsk.i === q.i);
+		if (!late) { clearTimeout(pinAsk.timer); pinAsk = null; showMsg(''); }
+		else {
+			showMsg('');
+			if (pinFor && (pinFor.a !== q.a || pinFor.c !== q.c)) {
+				const who = q.a === 'count' ? 'Số thiết bị hoạt động: ' : q.a === 'prize' ? 'Reset giải thưởng: ' : 'Số liệu của chủ: ';
+				if (pr.r === 0 && q.a === 'stats') { figsI = pr.i; figsAt = Date.now(); }
+				else if (pr.r === 0) showMsg(q.a === 'count' ? `Đã áp dụng: ${q.c} thiết bị hoạt động (quả cầu 1–${q.c}).` : 'Đã reset giải thưởng.');
+				else if (pr.r === 1) showMsg(`${who}Sai mã PIN. Còn ${pr.t} lần thử.`, true);
+				else if (pr.r === 3) showMsg(`${who}Chỉ đổi được khi vòng đang chờ.`, true);
+				else if (pr.r === 4) showMsg(who + (q.a === 'count' ? 'Nhập số từ 2 đến 64.' : 'Hũ đang tắt, không có giải thưởng để reset.'), true);
+				return;
+			}
+			if ((pr.r === 1 || pr.r === 2) && !pinFor) pinFor = { a: q.a, c: q.c };
+		}
+		$('pinIn').value = '';
+		if (pr.r === 0) {
+			closePin();
+			if (q.a === 'count') showMsg(`Đã áp dụng: ${q.c} thiết bị hoạt động (quả cầu 1–${q.c}).`);
+			else if (q.a === 'prize') showMsg('Đã reset giải thưởng.');
+			else { figsI = pr.i; figsAt = Date.now(); }
+		} else if (pr.r === 1) pinErrText = `Sai mã PIN. Còn ${pr.t} lần thử.`;
+		else if (pr.r === 2) pinErrText = '';
+		else if (pr.r === 3) { closePin(); showMsg('Chỉ đổi được khi vòng đang chờ.', true); }
+		else { closePin(); showMsg(q.a === 'count' ? 'Nhập số từ 2 đến 64.' : 'Hũ đang tắt, không có giải thưởng để reset.', true); }
+	}
+	function renderSettings(now) {
+		const show = online && part5;
+		$('setCard').hidden = !show;
+		if (!show) return;
+		const wait = waitingNow(now), free = !pending && !pinAsk;
+		const lockS = lockEnd > now ? Math.ceil((lockEnd - now) / 1000) : 0;
+		setText($('cntNow'), `Đang dùng quả cầu 1–${st.N} · ${st.o} quả cầu đang online`);
+		const cin = $('cntIn');
+		if (document.activeElement !== cin && cin.dataset.n !== String(st.N)) { cin.value = st.N; cin.dataset.n = st.N; }
+		$('cntBtn').disabled = !free || !wait;
+		$('prizeSec').hidden = $('prizeHr').hidden = !potOn();
+		if (potOn()) setText($('prizeText'), `Hũ cộng dồn về mức tối thiểu ${money(st.pot.min)}, giải thường về ${money(0)}. Số liệu của chủ giữ nguyên.`);
+		$('prizeBtn').disabled = !free || !wait;
+		$('notWaiting').hidden = wait;
+		$('statsBtn').disabled = !free;
+		const m = $('setMsg');
+		m.hidden = !setMsgV;
+		if (setMsgV) { setText(m, setMsgV.text); m.className = 'msg' + (setMsgV.err ? ' err' : ''); }
+		$('pinBox').hidden = !pinFor;
+		if (pinFor) {
+			setText($('pinTitle'), pinFor.a === 'count' ? `Xác nhận ${pinFor.c} thiết bị hoạt động (1–${pinFor.c})` : pinFor.a === 'prize' ? 'Xác nhận reset giải thưởng' : 'Xác nhận xem số liệu của chủ');
+			const err = lockS ? `Sai mã PIN 5 lần. Tạm khoá, thử lại sau ${Math.floor(lockS / 60)}:${String(lockS % 60).padStart(2, '0')}.` : pinErrText;
+			$('pinErr').hidden = !err;
+			setText($('pinErr'), err);
+			$('pinOk').disabled = !!lockS || !free;
+		}
+
+		const o = st.pr && st.pr.o && st.pr.i === figsI && now - figsAt < FIGURES_MS + 1000 ? st.pr.o : null;
+		$('figs').hidden = !o;
+		if (o) {
+			setText($('figN'), fmt(o.n)); setText($('figInc'), money(o.inc)); setText($('figReg'), money(o.reg));
+			setText($('figJack'), money(o.jack)); setText($('figJn'), fmt(o.jn)); setText($('figHouse'), money(o.house));
+		} else if (figsI) { figsI = ''; ['figN', 'figInc', 'figReg', 'figJack', 'figJn', 'figHouse'].forEach((k) => { $(k).textContent = '–'; }); }
+	}
+	$('cntBtn').addEventListener('click', () => {
+		const v = $('cntIn').value.trim(), n = Number(v);
+		if (!/^\d{1,2}$/.test(v) || n < 2 || n > 64) { closePin(); showMsg('Nhập số từ 2 đến 64.', true); renderSettings(Date.now()); return; }
+		openPin({ a: 'count', c: n });
+	});
+	$('prizeBtn').addEventListener('click', () => openPin({ a: 'prize' }));
+	$('statsBtn').addEventListener('click', () => openPin({ a: 'stats' }));
+	$('pinNo').addEventListener('click', () => { closePin(); renderSettings(Date.now()); });
+	function pinSend() {
+		if (!pinFor || pinAsk || $('pinOk').disabled) return;
+		const pin = $('pinIn').value;
+		if (!pin) { $('pinIn').focus(); return; }
+		$('pinIn').value = '';
+		const x = pinFor, extra = x.a === 'count' ? { c: x.c, p: pin } : { p: pin };
+		const i = command(x.a, 'Đang gửi…', '', extra);
+		if (!i) return;
+		pinErrText = ''; showMsg('');
+		pinAsk = { i, a: x.a, c: x.c };
+		pinLast = { i, a: x.a, c: x.c, done: false };
+		pinAsk.timer = setTimeout(() => { if (pinAsk && pinAsk.i === i) { pinAsk = null; closePin(); showMsg('Vòng quay chưa nhận lệnh. Thử lại nhé.', true); renderSettings(Date.now()); } }, 8000);
+		renderSettings(Date.now());
+	}
+	$('pinOk').addEventListener('click', pinSend);
+	$('pinIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') pinSend(); });
+
+	crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']).then((k) => {
+		key = k;
+		links.forEach((l) => l.open());
+		setInterval(changed, 2000);
+		setTimeout(changed, 8000);
+	}).catch(() => showBad('Link không đúng', 'Trình duyệt này không mở được link quay từ xa. Hãy mở bằng Chrome hoặc Safari.'));
+	document.addEventListener('visibilitychange', () => { if (!document.hidden) { links.forEach((l) => l.wake()); changed(); kick(); } });
+	new ResizeObserver(kick).observe(wheel);
+	kick();
+})();
+</script>
+</body>
+</html>
